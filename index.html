@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Story Engagement Experiment</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Data Story Engagement Experiment</h1>
+            <p class="subtitle">Select a story to begin interaction tracking</p>
+        </header>
+
+        <div class="filter-bar">
+            <label for="topicFilter">Filter by Topic:</label>
+            <select id="topicFilter">
+                <option value="all">All Topics</option>
+            </select>
+            <span class="story-count">Loading stories...</span>
+        </div>
+
+        <div id="storyList" class="story-grid">
+            <!-- Stories will be loaded here -->
+        </div>
+    </div>
+
+    <script>
+        // Story data from CSV
+        const storyData = [
+            {"name": "How the Russian Government Silences Wartime Dissent", "topic": "Society", "url": "https://www.nytimes.com/interactive/2023/12/29/world/europe/russia-ukraine-war-censorship.html"},
+            {"name": "What Happened in One of Israel's Deadliest Attacks in Gaza", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/12/28/world/middleeast/jabaliya-gaza-strike-israel.html"},
+            {"name": "Maui Wildfire Timeline: How the Lahaina Inferno Raged", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/11/01/us/hawaii-maui-fire-timeline.html"},
+            {"name": "60 days in Gaza", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/12/05/world/middleeast/gaza-60-days.html"},
+            {"name": "The Quest to Restore Notre Dame's Glorious Sound", "topic": "Event", "url": "https://www.nytimes.com/interactive/2023/03/03/magazine/notre-dame-cathedral-acoustics-sound.html?unlocked_article_code=1.H00.g416.3Y34sqc6tDZt"},
+            {"name": "Tracking the Chinese Balloon From Space", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/03/20/science/chinese-space-balloon-incident.html?unlocked_article_code=1.H00.Dx0a.FrPr98OUtO91"},
+            {"name": "Why One Upscale Apartment Building Became a Death Trap", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/05/11/world/europe/turkey-earthquake-apartment-building-collapse.html?unlocked_article_code=1.H00.8TlF.9J09qq6tqUgA"},
+            {"name": "Ukraine's Defense as Russia Plans a Big Offensive Push", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/04/22/world/europe/ukraine-war-defense.html"},
+            {"name": "How Kyiv Has Withstood Russia's Attacks", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2022/04/02/world/europe/kyiv-invasion-disaster.html"},
+            {"name": "See How Sanctions Changed Where Russian Private Jets Fly", "topic": "Society", "url": "https://www.nytimes.com/interactive/2022/06/17/world/europe/russia-private-jets.html"},
+            {"name": "Where 2020's Record Heat Was Felt the Most", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2021/01/14/climate/hottest-year-2020-global-map.html"},
+            {"name": "In the Atlantic Ocean, Subtle Shifts Hint at Dramatic Dangers", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2021/03/02/climate/atlantic-ocean-climate-change.html"},
+            {"name": "What the Tulsa Race Massacre Destroyed", "topic": "Event", "url": "https://www.nytimes.com/interactive/2021/05/24/us/tulsa-race-massacre.html"},
+            {"name": "Hudson Yards Is Manhattan's Biggest, Newest, Slickest Gated Community", "topic": "Society", "url": "https://www.nytimes.com/interactive/2019/03/14/arts/design/hudson-yards-nyc.html"},
+            {"name": "How One Houston Suburb Ended Up in a Reservoir", "topic": "Event", "url": "https://www.nytimes.com/interactive/2018/03/22/us/houston-harvey-flooding-reservoir.html"},
+            {"name": "A Closer Look at the Polar Vortex's Dangerously Cold Winds", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2019/01/30/science/polar-vortex-extreme-cold.html"},
+            {"name": "Step Inside the Thai Cave in Augmented Reality", "topic": "Event", "url": "https://www.nytimes.com/interactive/2018/07/21/world/asia/thai-cave-rescue-ar-ul.html"},
+            {"name": "See Inside Typhoon Mangkhut in 3-D", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2018/09/15/world/asia/super-typhoon-mangkhut-ompong-storm.html"},
+            {"name": "Russia's Vast Fortifications in Ukraine, Visualized", "topic": "Conflict", "url": "https://www.wsj.com/world/europe/russia-defense-ukraine-trenches-dragon-teeth-visualized-614a4910"},
+            {"name": "Smashing Particles at Near-Light Speed", "topic": "Science & Tech", "url": "https://www.wsj.com/articles/inside-the-worlds-biggest-particle-collider-11657051584"},
+            {"name": "How the 9/11 Attacks Remade New York City's Financial District", "topic": "Society", "url": "https://www.wsj.com/articles/how-the-9-11-attacks-remade-new-york-citys-financial-district-11630501200"},
+            {"name": "Mapping the Wildfire Destruction in Lahaina", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/08/11/us/hawaii-wildfire-lahaina-damage.html"},
+            {"name": "Mapping the Flooding From the Dam Breach in Southern Ukraine", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/06/06/world/ukraine-dam-flooding-maps.html"},
+            {"name": "Here's King Charles's Coronation Route Through London", "topic": "Conflict", "url": "https://www.nytimes.com/2023/05/06/world/europe/coronation-procession-route-map.html"},
+            {"name": "Why the West Got Buried in Snow, While the East Got Little", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/04/12/us/snow-winter-2023.html"},
+            {"name": "Tracking the California Storms", "topic": "Ecology", "url": "https://www.nytimes.com/2023/01/11/us/california-storm-maps-weather-rain.html"},
+            {"name": "Map: Where Hurricane Ian Hit Florida Hardest", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2022/09/29/us/hurricane-ian-flooding-fort-myers-florida.html"},
+            {"name": "Safe passages", "topic": "Ecology", "url": "https://www.washingtonpost.com/graphics/2020/climate-solutions/wyoming-wildlife-corridor/"},
+            {"name": "See how your city's climate might change by 2070", "topic": "Ecology", "url": "https://www.nationalgeographic.com/magazine/graphics/see-how-your-citys-climate-might-change-by-2070-feature"},
+            {"name": "How escalating climate change fuels California's infernos", "topic": "Ecology", "url": "https://www.washingtonpost.com/graphics/2020/climate-environment/north-complex-fire-california-climate-change/"},
+            {"name": "Every Place Under Threat", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2020/10/02/opinion/amazon-under-threat.html"},
+            {"name": "See How the Dixie Fire Created Its Own Weather", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2021/10/19/climate/dixie-fire-storm-clouds-weather.html?action=click&module=RelatedLinks&pgtype=Article"},
+            {"name": "The Four Days in 1968 That Reshaped D.C.", "topic": "Event", "url": "https://www.washingtonpost.com/graphics/2018/local/dc-riots-1968/"},
+            {"name": "The Battle of Mariupol", "topic": "Conflict", "url": "https://www.zeit.de/politik/ausland/2022-04/krieg-ukraine-mariupol-schlacht-rekonstruktion"},
+            {"name": "Get out of your geographic music bubble", "topic": "Society", "url": "https://pudding.cool/2021/04/music-bubble/"},
+            {"name": "Seeing Earth from Outer Space", "topic": "Science & Tech", "url": "https://pudding.cool/2017/10/satellites/"},
+            {"name": "Population Mountains", "topic": "Society", "url": "https://pudding.cool/2018/12/3d-cities-story/"},
+            {"name": "A Tale of Two Cities", "topic": "Society", "url": "https://pudding.cool/2018/03/neighborhoods/"},
+            {"name": "What city is the microbrew capital of the US?", "topic": "Society", "url": "https://pudding.cool/2017/04/beer/"},
+            {"name": "Human Terrain", "topic": "Society", "url": "https://pudding.cool/2018/10/city_3d/"},
+            {"name": "How Counterprotesters at U.C.L.A. Provoked Violence", "topic": "Event", "url": "https://www.nytimes.com/interactive/2024/05/03/us/ucla-protests-encampment-violence.html"},
+            {"name": "A New Pacific Arsenal to Counter China", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/04/26/us/politics/us-china-military-bases-weapons.html"},
+            {"name": "Maps of Two Cicada Broods, Reunited After 221 Years", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2024/science/cicada-maps.html"},
+            {"name": "How the U.S. Humanitarian Pier in Gaza Will Work", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/04/27/world/middleeast/gaza-pier-israel-hamas-war.html"},
+            {"name": "One Area Where Biden Is Leading Trump: His Number of Donors", "topic": "Election", "url": "https://www.nytimes.com/interactive/2024/05/16/us/elections/biden-trump-donors.html"},
+            {"name": "Access to Aid in Gaza Was Dire. Now, It's Worse.", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/05/27/world/middleeast/gaza-food-aid-crossings.html"},
+            {"name": "Satellite Images Show Widening Destruction", "topic": "Conflict", "url": "https://www.nytimes.com/2024/05/16/world/middleeast/rafah-israel-offensive-images.html"},
+            {"name": "How the Pandemic Reshaped American Gun Violence", "topic": "Society", "url": "https://www.nytimes.com/interactive/2024/05/14/us/gun-homicides-data.html"},
+            {"name": "What It's Like Inside the Courtroom at Trump's Manhattan Criminal Trial", "topic": "Event", "url": "https://www.nytimes.com/2024/05/14/nyregion/trump-hush-money-trial-courtroom.html"},
+            {"name": "Satellite Images Reveal Where Russian Nukes Could Be Stored", "topic": "Conflict", "url": "https://www.nytimes.com/2024/05/10/world/europe/russia-nuclear-weapons-belarus.html"},
+            {"name": "A Satellite View of Israel's New Front in Gaza", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/05/08/world/middleeast/israel-incursion-rafah-satellite-image-map.html"},
+            {"name": "Where Protesters on U.S. Campuses Have Been Arrested", "topic": "Society", "url": "https://www.nytimes.com/interactive/2024/us/pro-palestinian-college-protests-encampments.html"},
+            {"name": "What's Happening in Myanmar's Civil War?", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/04/20/world/asia/myanmar-civil-war.html"},
+            {"name": "They Graduated Into Gaza's War", "topic": "Event", "url": "https://www.nytimes.com/interactive/2024/04/18/world/middleeast/gaza-university-class.html"},
+            {"name": "See Maps of Where Eclipse Seekers Flocked", "topic": "Event", "url": "https://www.nytimes.com/interactive/2024/04/10/us/eclipse-population-traffic.html"},
+            {"name": "Power by Proxy: How Iran Shapes the Mideast", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/04/06/world/middleeast/iran-hamas-hezbollah-houthis-iraq.html"},
+            {"name": "Dozens of Major Bridges Lack Shields", "topic": "Society", "url": "https://www.nytimes.com/interactive/2024/04/06/us/bridge-collapse-protections-baltimore.html"},
+            {"name": "Map: 4.8-Magnitude Earthquake Strikes New Jersey", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2024/04/05/nyregion/earthquake-new-york-new-jersey.html"},
+            {"name": "How the Key Bridge Collapsed in Baltimore", "topic": "Event", "url": "https://www.nytimes.com/interactive/2024/03/26/us/baltimore-key-bridge-collapse-maps.html"},
+            {"name": "Maps of the April 2024 Total Solar Eclipse", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2024/science/total-solar-eclipse-maps-path.html"},
+            {"name": "Maps and Diagrams of the Moscow Concert Hall Attack", "topic": "Event", "url": "https://www.nytimes.com/interactive/2024/03/23/world/europe/moscow-concert-hall-attack-map.html"},
+            {"name": "See How Texas Is Testing Border Control Limits", "topic": "Event", "url": "https://www.nytimes.com/interactive/2024/03/20/us/abbott-immigration-texas-border.html"},
+            {"name": "Why Isn't More Aid Getting to Gazans?", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/03/20/world/middleeast/gaza-aid-delivery.html"},
+            {"name": "Surprisingly Weak Ukrainian Defenses Help Russian Advance", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/03/02/world/europe/ukraine-defenses-avdiivka.html"},
+            {"name": "Results: South Carolina Republican Primary", "topic": "Election", "url": "https://www.nytimes.com/interactive/2024/02/24/us/elections/results-south-carolina-republican-precincts.html"},
+            {"name": "A Tunnel Offers Clues to Hamas's Use of Gaza's Hospitals", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/02/12/world/middleeast/gaza-tunnel-israel-hamas.html"},
+            {"name": "See Where Heavy Rainfall Deluged California", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2024/02/05/us/california-rainfall-map.html"},
+            {"name": "How Houthi Attacks Have Upended Global Shipping", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/01/20/world/middleeast/houthi-red-sea-shipping.html"},
+            {"name": "See the Rapid Expansion of Tent Camps in Southern Gaza", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2024/01/18/world/middleeast/gaza-displaced-tent-camps-rafah.html"},
+            {"name": "Results: Iowa Republican Caucuses", "topic": "Election", "url": "https://www.nytimes.com/interactive/2024/01/15/us/elections/iowa-republican-precinct-results.html"},
+            {"name": "China Quietly Rebuilds Secretive Base for Nuclear Tests", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/12/20/science/china-nuclear-tests-lop-nur.html"},
+            {"name": "Gaza After Nine Weeks of War", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/12/12/world/middleeast/gaza-strip-satellite-images-israel-invasion.html"},
+            {"name": "Militant Rocket Hit Base Linked to Israeli Nuclear Program", "topic": "Conflict", "url": "https://www.nytimes.com/2023/12/04/world/middleeast/militant-rocket-israel-oct-7.html"},
+            {"name": "What the Scale of Displacement in Gaza Looks Like", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/12/02/world/middleeast/gaza-map-displaced-people.html"},
+            {"name": "Where Hurricane Risk Meets Booming Growth", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/11/19/upshot/carolina-hurricanes.html"},
+            {"name": "Where Trump Counties in Ohio Voted on Abortion Rights", "topic": "Society", "url": "https://www.nytimes.com/interactive/2023/11/08/us/politics/ohio-abortion-rights-county-vote.html"},
+            {"name": "A Detailed Satellite View of Israel's Invasion", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/10/30/world/middleeast/israel-invasion-gaza-satellite-image-map.html"},
+            {"name": "An Extremely Detailed Guide to NYC Neighborhoods", "topic": "Society", "url": "https://www.nytimes.com/interactive/2023/10/29/upshot/new-york-neighborhood-guide.html"},
+            {"name": "Maps of the 2023 'Ring of Fire' Solar Eclipse", "topic": "Event", "url": "https://www.nytimes.com/interactive/2023/10/11/science/solar-eclipse-map.html"},
+            {"name": "Maps: Tracking the Attacks in Israel and Gaza", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/10/07/world/middleeast/israel-gaza-maps.html"},
+            {"name": "Video: See Flooding in Hardest-Hit Areas of New York", "topic": "Ecology", "url": "https://www.nytimes.com/2023/09/29/nyregion/nyc-flooding-video-photo.html"},
+            {"name": "Who's Gaining Ground in Ukraine? This Year, No One", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/09/28/world/europe/russia-ukraine-war-map-front-line.html"},
+            {"name": "Ukraine Has Gained Ground. But It Has Much Farther To Go", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/09/20/world/europe/ukraine-war-counteroffensive-robotyne.html"},
+            {"name": "How to Cool Down a City", "topic": "Society", "url": "https://www.nytimes.com/interactive/2023/09/18/world/asia/singapore-heat.html"},
+            {"name": "Here Are the Locations Where U.A.W. Strikes Are Happening", "topic": "Society", "url": "https://www.nytimes.com/interactive/2023/09/15/business/uaw-strike-map.html"},
+            {"name": "Mapping Where Floods Have Devastated a Libyan Port City", "topic": "Event", "url": "https://www.nytimes.com/interactive/2023/09/12/world/africa/libya-flooding-map.html"},
+            {"name": "Maps: Where the Earthquake Struck Morocco", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/09/09/world/africa/morocco-earthquake-damage.html"},
+            {"name": "Earthquake sensors document Russian bombings", "topic": "Conflict", "url": "https://www.nytimes.com/2023/09/05/world/europe/earthquake-sensors-are-helping-document-russian-bombings-in-new-detail.html"},
+            {"name": "WAR AGAINST THE CHILDREN", "topic": "Event", "url": "https://www.nytimes.com/interactive/2023/08/30/us/native-american-boarding-schools.html"},
+            {"name": "America Is Using Up Its Groundwater", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/08/28/climate/groundwater-drying-climate-change.html"},
+            {"name": "Racing to Land, or Crash, on the Moon", "topic": "Event", "url": "https://www.nytimes.com/interactive/2023/08/22/science/moon-landing-crashes.html"},
+            {"name": "Airline Close Calls Happen Far More Often", "topic": "Event", "url": "https://www.nytimes.com/interactive/2023/08/21/business/airline-safety-close-calls.html"},
+            {"name": "Mapping the Damage From the Maui Wildfires", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/08/10/us/maui-wildfire-map-hawaii.html"},
+            {"name": "New Yorkers Got Broken Promises", "topic": "Society", "url": "https://www.nytimes.com/interactive/2023/07/21/nyregion/nyc-developers-private-owned-public-spaces.html"},
+            {"name": "21 Miles of Obstacles", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/06/28/world/europe/ukraine-counteroffensive-obstacles.html"},
+            {"name": "Where Documents Were Found at Mar-a-Lago", "topic": "Event", "url": "https://www.nytimes.com/interactive/2023/06/09/us/politics/trump-indictment-documents-mar-a-lago.html"},
+            {"name": "Why the U.S. Electric Grid Isn't Ready", "topic": "Society", "url": "https://www.nytimes.com/interactive/2023/06/12/climate/us-electric-grid-energy-transition.html"},
+            {"name": "Turkey Election Maps", "topic": "Election", "url": "https://www.nytimes.com/interactive/2023/05/15/world/europe/turkey-election-results.html"},
+            {"name": "How China Targets the Global Fish Supply", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2022/09/26/world/asia/china-fishing-south-america.html"},
+            {"name": "Spy Balloons. U.F.O.s. What Else Is Up There?", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2023/02/16/science/ufo-balloon-high-altitude-objects.html"},
+            {"name": "Kansas City's Comeback With a 65-Yard Punt Return", "topic": "Sports", "url": "https://www.nytimes.com/interactive/2023/02/13/sports/football/kadarius-toney-punt-return-super-bowl-chiefs.html"},
+            {"name": "Mapping Damage From Turkey and Syria Earthquake", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2023/02/06/world/turkey-earthquake-damage.html"},
+            {"name": "Defenses Carved Into the Earth", "topic": "Conflict", "url": "https://www.nytimes.com/interactive/2022/12/14/world/europe/russian-trench-fortifications-in-ukraine.html"},
+            {"name": "Floor by Floor: Surfside Building Collapse", "topic": "Event", "url": "https://www.nytimes.com/interactive/2021/06/30/us/miami-building-missing-dead.html"},
+            {"name": "Why the Mexico City Metro Collapsed", "topic": "Event", "url": "https://www.nytimes.com/interactive/2021/06/12/world/americas/mexico-city-train-crash.html"},
+            {"name": "Why Opening Windows Is Key to Reopening Schools", "topic": "Health", "url": "https://www.nytimes.com/interactive/2021/02/26/science/reopen-schools-safety-ventilation.html"},
+            {"name": "This Glacier in Alaska Is Moving 100 Times Faster", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2021/04/13/climate/muldrow-glacier-alaska-mount-denali.html"},
+            {"name": "How Safe Are You From Covid When You Fly?", "topic": "Health", "url": "https://www.nytimes.com/interactive/2021/04/17/travel/flying-plane-covid-19-safety.html"},
+            {"name": "The climate crisis haunts Chicago's future", "topic": "Society", "url": "https://www.nytimes.com/interactive/2021/07/07/climate/chicago-river-lake-michigan.html"},
+            {"name": "The Surfside Condo Was Flawed and Failing", "topic": "Event", "url": "https://www.nytimes.com/interactive/2021/09/01/us/miami-building-collapse.html"},
+            {"name": "Caldor Fire's March to South Lake Tahoe", "topic": "Ecology", "url": "https://www.nytimes.com/interactive/2021/09/05/us/caldor-fire-lake-tahoe.html"},
+            {"name": "The Jumps That Gave Zoi Sadowski-Synnott Gold", "topic": "Sports", "url": "https://www.nytimes.com/interactive/2022/02/06/sports/olympics/zoi-sadowski-synott-gold-snowboarding.html"},
+            {"name": "How Eileen Gu Won Gold in Big Air", "topic": "Sports", "url": "https://www.nytimes.com/interactive/2022/02/08/sports/olympics/eileen-gu-big-air.html"},
+            {"name": "How Chloe Kim Rode to Gold in Halfpipe", "topic": "Sports", "url": "https://www.nytimes.com/interactive/2022/02/10/sports/olympics/chloe-kim-snowboarding-halfpipe.html"},
+            {"name": "How Ayumu Hirano Made Olympic History", "topic": "Sports", "url": "https://www.nytimes.com/interactive/2022/02/11/sports/olympics/ayumu-hirano-shaun-white-snowboarding-halfpipe.html"},
+            {"name": "How Kamila Valieva Fell to Fourth", "topic": "Sports", "url": "https://www.nytimes.com/interactive/2022/02/17/sports/olympics/shcherbakova-gold-valieva-fall-figure-skating.html"},
+            {"name": "What Iran's attack on Israel revealed", "topic": "Conflict", "url": "https://www.washingtonpost.com/world/2024/04/17/iran-israel-attack-drones-missiles/"},
+            {"name": "See what the solar eclipse will look like", "topic": "Science & Tech", "url": "https://www.washingtonpost.com/science/interactive/2024/solar-eclipse-view-cities/"},
+            {"name": "Inside Baltimore's Key Bridge cleanup", "topic": "Event", "url": "https://www.washingtonpost.com/dc-md-va/interactive/2024/baltimore-bridge-cleanup-steps/"},
+            {"name": "Follow a mile-by-mile map of the total solar eclipse", "topic": "Science & Tech", "url": "https://www.washingtonpost.com/science/interactive/2024/map-totality-solar-eclipse-locations/"},
+            {"name": "Why many ultra-processed foods are unhealthy", "topic": "Event", "url": "https://www.washingtonpost.com/wellness/2023/06/27/ultra-processed-foods-predigested-health-risks/"},
+            {"name": "How extreme heat could wreck cities", "topic": "Ecology", "url": "https://www.washingtonpost.com/climate-environment/interactive/2022/heat-infrastructure-transportation/?itid=lk_inline_enhanced-template"},
+            {"name": "How Israel pushed Palestinians into a corner of Gaza", "topic": "Conflict", "url": "https://www.washingtonpost.com/world/interactive/2023/gaza-palestine-displacement-rafah-maps-photos/"},
+            {"name": "Mass fentanyl deaths in Colorado", "topic": "Event", "url": "https://www.washingtonpost.com/investigations/interactive/2022/fentanyl-poisoning-colorado/"},
+            {"name": "How water damages a flooded house", "topic": "Event", "url": "https://www.washingtonpost.com/graphics/2018/national/flooded-home/"},
+            {"name": "Escalating Emissions", "topic": "Ecology", "url": "https://www.reuters.com/graphics/CLIMATE-CHANGE/COMPANIES-EMISSIONS/myvmanyrkvr/"},
+            {"name": "The air war over Ukraine", "topic": "Conflict", "url": "https://www.reuters.com/graphics/UKRAINE-CRISIS/FIGHTER-JETS/jnvwwqyylvw/"},
+            {"name": "Turkey's Toxic Dust", "topic": "Ecology", "url": "https://www.reuters.com/graphics/TURKEY-QUAKE/TOXINS/znvnbmyrzvl/"},
+            {"name": "Buried under the bricks", "topic": "Science & Tech", "url": "https://www.reuters.com/graphics/MOROCCO-QUAKE/CONSTRUCTION/xmpjlblojpr/"},
+            {"name": "Rehabilitating Lahaina", "topic": "Society", "url": "https://www.reuters.com/graphics/HAWAII-WILDFIRE/CLEANUP/egpbmemanvq/"},
+            {"name": "The Nuclear Aged", "topic": "Society", "url": "https://www.reuters.com/graphics/EUROPE-ENERGY/NUCLEARPOWER/gdvzwweqkpw/"},
+            {"name": "Don't waste food", "topic": "Science & Tech", "url": "https://www.reuters.com/graphics/FOOD-WASTE/SOLUTIONS/lgpdlklllpo/?utm_medium=Social&utm_source=twitter"},
+            {"name": "The floor is lava", "topic": "Science & Tech", "url": "https://www.reuters.com/graphics/CLIMATE-CHANGE/URBAN-HEAT/zgpormdkevd/"},
+            {"name": "EXPLAINING THE ATMOSPHERIC RIVER", "topic": "Ecology", "url": "https://www.reuters.com/graphics/USA-WEATHER/EXPLAINER/jnpwywglapw/"},
+            {"name": "Extinction crisis puts 1 million species at risk", "topic": "Ecology", "url": "https://www.reuters.com/graphics/GLOBAL-ENVIRONMENT/EXTINCT/lbvgggdgevq/"},
+            {"name": "How aircraft plunge into hurricanes", "topic": "Science & Tech", "url": "https://www.reuters.com/graphics/STORM-IAN/RECONNAISSANCE/xmvjozyqxpr/"},
+            {"name": "The Artemis I mission to the Moon", "topic": "Science & Tech", "url": "https://www.reuters.com/graphics/SPACE-EXPLORATION/MOON/zjvqkbrwovx/"},
+            {"name": "The long road to electric cars", "topic": "Society", "url": "https://www.reuters.com/graphics/AUTOS-ELECTRIC/USA/mopanyqxwva/"},
+            {"name": "How the James Webb Space Telescope works", "topic": "Science & Tech", "url": "https://www.reuters.com/graphics/SPACE-EXPLORATION/TELESCOPE/klvyknwbrvg/"},
+            {"name": "Lake Mead at a low", "topic": "Ecology", "url": "https://www.reuters.com/graphics/USA-CLIMATE/DROUGHT/dwpkrgbqovm/"},
+            {"name": "The messy business of sand mining", "topic": "Society", "url": "https://www.reuters.com/graphics/GLOBAL-ENVIRONMENT/SAND/ygdpzekyavw/"},
+            {"name": "Physical traits that define men & women in literature", "topic": "Science & Tech", "url": "https://pudding.cool/2020/07/gendered-descriptions/"},
+            {"name": "How China is tearing down Islam", "topic": "Society", "url": "https://ig.ft.com/china-mosques/"},
+            {"name": "Taiwan battlegrounds", "topic": "Conflict", "url": "https://ig.ft.com/taiwan-battlegrounds/"},
+            {"name": "Inside Putin's Arctic energy scheme", "topic": "Conflict", "url": "https://ig.ft.com/russia-sanctions/"},
+            {"name": "Inside the miracle of modern chip manufacturing", "topic": "Science & Tech", "url": "https://ig.ft.com/microchips/"},
+            {"name": "How the Maui fires consumed Lahaina", "topic": "Ecology", "url": "https://www.latimes.com/projects/maps-maui-fire-destroyed-lahaina-satellite/"},
+            {"name": "Why freeway onramp lights can't end traffic jams", "topic": "Society", "url": "https://www.latimes.com/california/story/2023-08-01/why-highway-ramp-meters-dont-seem-to-reduce-congestion"},
+            {"name": "Play mini golf to see how politicians tilt elections", "topic": "Society", "url": "https://www.washingtonpost.com/politics/interactive/2022/redistricting-mini-golf/"},
+            {"name": "How war destroyed Gaza's neighbourhoods", "topic": "Conflict", "url": "https://www.theguardian.com/world/ng-interactive/2024/jan/30/how-war-destroyed-gazas-neighbourhoods-visual-investigation"}
+        ];
+
+        // Get unique topics
+        const topics = [...new Set(storyData.map(story => story.topic))].sort();
+        
+        // Topic colors
+        const topicColors = {
+            'Conflict': '#dc2626',
+            'Ecology': '#16a34a',
+            'Society': '#2563eb',
+            'Event': '#9333ea',
+            'Science & Tech': '#0891b2',
+            'Election': '#ea580c',
+            'Health': '#e11d48',
+            'Sports': '#fbbf24'
+        };
+
+        // Initialize page
+        function init() {
+            populateTopicFilter();
+            displayStories('all');
+        }
+
+        // Populate topic filter
+        function populateTopicFilter() {
+            const filterSelect = document.getElementById('topicFilter');
+            topics.forEach(topic => {
+                const option = document.createElement('option');
+                option.value = topic;
+                option.textContent = topic;
+                filterSelect.appendChild(option);
+            });
+            
+            filterSelect.addEventListener('change', (e) => {
+                displayStories(e.target.value);
+            });
+        }
+
+        // Display stories based on filter
+        function displayStories(topicFilter) {
+            const container = document.getElementById('storyList');
+            container.innerHTML = '';
+            
+            const filteredStories = topicFilter === 'all' 
+                ? storyData 
+                : storyData.filter(story => story.topic === topicFilter);
+            
+            // Update count
+            document.querySelector('.story-count').textContent = `${filteredStories.length} stories`;
+            
+            // Create story cards
+            filteredStories.forEach(story => {
+                const card = createStoryCard(story);
+                container.appendChild(card);
+            });
+        }
+
+        // Create story card element
+        function createStoryCard(story) {
+            const card = document.createElement('div');
+            card.className = 'story-card';
+            
+            const topicBadge = document.createElement('span');
+            topicBadge.className = 'topic-badge';
+            topicBadge.textContent = story.topic;
+            topicBadge.style.backgroundColor = topicColors[story.topic] || '#6b7280';
+            
+            const title = document.createElement('h3');
+            title.className = 'story-title';
+            title.textContent = story.name;
+            
+            const link = document.createElement('a');
+            link.href = `wrapper.html?url=${encodeURIComponent(story.url)}&name=${encodeURIComponent(story.name)}&topic=${encodeURIComponent(story.topic)}`;
+            link.className = 'story-link';
+            link.textContent = 'Start Tracking →';
+            
+            const domain = document.createElement('span');
+            domain.className = 'story-domain';
+            try {
+                domain.textContent = new URL(story.url).hostname.replace('www.', '');
+            } catch {
+                domain.textContent = '';
+            }
+            
+            card.appendChild(topicBadge);
+            card.appendChild(title);
+            card.appendChild(domain);
+            card.appendChild(link);
+            
+            return card;
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

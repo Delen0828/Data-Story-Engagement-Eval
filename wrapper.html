@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Story Viewer - Interaction Tracking</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            overflow: hidden;
+        }
+
+        .control-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 10000;
+        }
+
+        .story-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .story-title {
+            font-size: 16px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 500px;
+        }
+
+        .tracking-status {
+            font-size: 12px;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tracking-indicator {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .story-frame {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: calc(100vh - 60px);
+            border: none;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 9999;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #4b5563;
+            font-size: 16px;
+        }
+
+        .event-counter {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .save-notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 12px 20px;
+            background: #10b981;
+            color: white;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 10001;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+        
+        .save-notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .save-notification.error {
+            background: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="save-notification" id="saveNotification"></div>
+    <div class="control-bar">
+        <div class="story-info">
+            <div class="story-title" id="storyTitle">Loading story...</div>
+            <div class="tracking-status">
+                <span class="tracking-indicator"></span>
+                <span>Tracking interactions</span>
+                <span class="event-counter" id="eventCounter">0 events</span>
+            </div>
+        </div>
+        <div class="control-buttons">
+            <button class="control-btn" id="downloadBtn">
+                <span>📊</span>
+                <span>Download CSV</span>
+            </button>
+            <button class="control-btn" id="markBtn">
+                <span>🔖</span>
+                <span>Add Mark</span>
+            </button>
+            <a href="index.html" class="control-btn" id="returnBtn">
+                <span>←</span>
+                <span>Return to List</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Loading story and initializing tracking...</div>
+    </div>
+
+    <iframe id="storyFrame" class="story-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+
+    <!-- Include the logging script -->
+    <script src="log.js"></script>
+    
+    <script>
+        // Get URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const storyUrl = urlParams.get('url');
+        const storyName = urlParams.get('name');
+        const storyTopic = urlParams.get('topic');
+
+        // Initialize UI
+        document.getElementById('storyTitle').textContent = storyName || 'Data Story';
+
+        // Load story in iframe
+        const iframe = document.getElementById('storyFrame');
+        if (storyUrl) {
+            // Add metadata to the logging session
+            if (window.CST) {
+                // Mark the start with story metadata
+                window.CST.mark(`story_start|${storyName}|${storyTopic}|${storyUrl}`);
+            }
+
+            iframe.src = storyUrl;
+            
+            // Hide loading overlay when iframe loads
+            iframe.onload = function() {
+                setTimeout(() => {
+                    document.getElementById('loadingOverlay').style.display = 'none';
+                }, 1000);
+            };
+
+            // Handle iframe errors
+            iframe.onerror = function() {
+                document.getElementById('loadingOverlay').innerHTML = `
+                    <div style="text-align: center; max-width: 500px;">
+                        <h2 style="color: #dc2626; margin-bottom: 10px;">⚠️ Unable to load story</h2>
+                        <p style="color: #6b7280; margin-bottom: 20px;">
+                            This story cannot be displayed in the iframe due to security restrictions.
+                            You can open it directly in a new tab.
+                        </p>
+                        <a href="${storyUrl}" target="_blank" class="control-btn" style="background: #667eea; color: white; padding: 10px 20px;">
+                            Open Story in New Tab →
+                        </a>
+                    </div>
+                `;
+            };
+        } else {
+            document.getElementById('loadingOverlay').innerHTML = `
+                <div style="text-align: center;">
+                    <h2 style="color: #dc2626;">No story URL provided</h2>
+                    <a href="index.html" class="control-btn" style="background: #667eea; color: white; margin-top: 20px; padding: 10px 20px;">
+                        Return to Story List
+                    </a>
+                </div>
+            `;
+        }
+
+        // Function to save CSV to server
+        async function saveCSVToServer(filename, showNotification = true) {
+            if (!window.CST || !window.CST.getCSV) return;
+            
+            const csv = window.CST.getCSV();
+            
+            try {
+                const response = await fetch('/save-csv', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        filename: filename,
+                        csv: csv
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    if (showNotification) {
+                        showSaveNotification(`✓ Saved to ${result.filename}`, false);
+                    }
+                    console.log('CSV saved to server:', result.path);
+                    return true;
+                } else {
+                    throw new Error(result.error || 'Failed to save CSV');
+                }
+            } catch (error) {
+                console.error('Error saving CSV to server:', error);
+                if (showNotification) {
+                    showSaveNotification(`✗ Save failed: ${error.message}`, true);
+                }
+                // Fallback to download
+                if (window.CST.downloadCSV) {
+                    window.CST.downloadCSV(filename);
+                }
+                return false;
+            }
+        }
+        
+        // Function to show save notification
+        function showSaveNotification(message, isError = false) {
+            const notification = document.getElementById('saveNotification');
+            notification.textContent = message;
+            notification.className = 'save-notification' + (isError ? ' error' : '');
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Auto-save periodically (every 30 seconds)
+        setInterval(() => {
+            if (window.CST) {
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+                const safeName = (storyName || 'story').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                const filename = `tracking_${safeName}_${timestamp}_autosave.csv`;
+                saveCSVToServer(filename, false);
+            }
+        }, 30000);
+
+        // Update event counter periodically
+        setInterval(() => {
+            if (window.CST && window.CST.getCSV) {
+                const csv = window.CST.getCSV();
+                const lines = csv.split('\n').length - 2; // Subtract header and empty line
+                document.getElementById('eventCounter').textContent = `${lines} events`;
+            }
+        }, 1000);
+
+        // Download CSV button (now saves to server)
+        document.getElementById('downloadBtn').addEventListener('click', async () => {
+            if (window.CST) {
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+                const safeName = (storyName || 'story').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                const filename = `tracking_${safeName}_${timestamp}.csv`;
+                
+                // Add end mark before save
+                window.CST.mark(`manual_save|${storyName}`);
+                
+                // Save to server
+                const saved = await saveCSVToServer(filename, true);
+                
+                // Also download locally as backup
+                if (window.CST.downloadCSV) {
+                    window.CST.downloadCSV(filename);
+                }
+            }
+        });
+
+        // Add mark button
+        document.getElementById('markBtn').addEventListener('click', () => {
+            const note = prompt('Enter a note for this mark (optional):');
+            if (window.CST && window.CST.mark) {
+                window.CST.mark(`user_mark|${note || 'manual_mark'}`);
+                showSaveNotification('✓ Mark added', false);
+            }
+        });
+
+        // Auto-save on page unload
+        window.addEventListener('beforeunload', () => {
+            if (window.CST) {
+                // Mark the end of session
+                window.CST.mark(`story_end|${storyName}`);
+                
+                // Save to server (synchronous fallback)
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+                const safeName = (storyName || 'story').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                const filename = `tracking_${safeName}_${timestamp}_final.csv`;
+                
+                // Try to save using sendBeacon for reliability on page unload
+                const csv = window.CST.getCSV();
+                const data = JSON.stringify({ filename, csv });
+                navigator.sendBeacon('/save-csv', data);
+            }
+        });
+
+        // Handle return to list
+        document.getElementById('returnBtn').addEventListener('click', async (e) => {
+            if (window.CST) {
+                e.preventDefault();
+                
+                // Mark the end and save
+                window.CST.mark(`return_to_list|${storyName}`);
+                
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+                const safeName = (storyName || 'story').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                const filename = `tracking_${safeName}_${timestamp}_final.csv`;
+                
+                // Save to server
+                await saveCSVToServer(filename, true);
+                
+                // Navigate after small delay to ensure save
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 500);
+            }
+        });
+    </script>
+</body>
+</html>
